@@ -1,0 +1,8 @@
+string behavior_name
+string parameters
+---
+bool success
+string message
+---
+string current_behavior
+string status

@@ -1,0 +1,6 @@
+walk_node:
+  ros__parameters:
+    command_timeout: 0.25
+    max_vx: 0.10
+    max_vy: 0.05
+    max_vtheta: 0.20

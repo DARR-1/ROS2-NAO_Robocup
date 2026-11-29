@@ -1,0 +1,17 @@
+camera_top_node:
+  ros__parameters:
+    device: "/dev/video-top"
+    width: 640
+    height: 480
+    fps: 60.0
+    frame_id: "CameraTop_optical_frame"
+    publish_raw: False
+  
+camera_bottom_node:
+  ros__parameters:
+    device: "/dev/video-bottom"
+    width: 640
+    height: 480
+    fps: 60.0
+    frame_id: "CameraBottom_optical_frame"
+    publish_raw: False

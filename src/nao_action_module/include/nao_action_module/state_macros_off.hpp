@@ -1,0 +1,10 @@
+#undef DSL_OPEN_STATE
+#undef state
+#undef initial_state
+#undef end_state
+#undef init
+#undef action
+#undef end
+#undef transition
+#undef goto
+#undef stay

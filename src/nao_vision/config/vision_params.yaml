@@ -1,0 +1,5 @@
+ball_detector_node:
+  ros__parameters:
+    fov_deg: 56.3
+    ball_diameter: 0.065
+    show_video: true
