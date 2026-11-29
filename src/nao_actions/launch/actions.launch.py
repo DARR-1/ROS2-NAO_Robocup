@@ -1,5 +1,4 @@
 import os
-import os
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -8,6 +7,7 @@ from launch.substitutions import PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
 from launch_ros.actions import Node
 from launch.conditions import UnlessCondition
+from ament_index_python.packages import get_package_share_directory
 
 
 def launch_setup(context, *args, **kwargs):
@@ -22,8 +22,24 @@ def launch_setup(context, *args, **kwargs):
             FindPackageShare('nao_lola'), 'launch', 'start.launch.py'
         ])
 
+    walk_config = os.path.join(
+        get_package_share_directory('nao_walk'), 'config', 'walk.yaml'
+    )
+
+    walk_node = Node(
+        package='nao_walk',
+        executable='walk_node',
+        name='walk_node',
+        output='screen',
+        parameters=[
+            walk_config,
+            {'control_period': 0.02 if sim else 0.012},
+        ],
+    )
+
     return [
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(launch_file))
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(launch_file)),
+        walk_node,
     ]
 
 def generate_launch_description():
@@ -59,15 +75,5 @@ def generate_launch_description():
                 'publish_rate': 50.0,
             }],
         ),
-        Node(
-                    package='nao_walk',
-                    executable='walk_node',
-                    name='walk_node',
-                    output='screen',
-                    parameters=[{
-                        'multi_press_timeout': 0.5,
-                        'publish_rate': 50.0,
-                    }],
-                ),
         vision
     ])

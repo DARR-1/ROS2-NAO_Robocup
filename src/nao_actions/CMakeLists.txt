@@ -9,6 +9,8 @@ find_package(nao_lola_command_msgs REQUIRED)
 find_package(nao_lola_sensor_msgs REQUIRED)
 find_package(nao_action_module REQUIRED)
 find_package(nlohmann_json REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(nao_interfaces REQUIRED)
 
 # El ejecutable: nombre, y todos los .cpp que lo forman
@@ -26,7 +28,9 @@ ament_target_dependencies(action_manager
   nao_action_module
   nao_lola_command_msgs
   nao_lola_sensor_msgs
-  nao_interfaces)
+  nao_interfaces
+  geometry_msgs
+  std_msgs)
 
 target_link_libraries(action_manager
     nlohmann_json::nlohmann_json

@@ -452,12 +452,12 @@ class NaoDriver(Node):
             self.publish_cameras()
 
     def joint_positions_callback(self, msg):
-        for i, position in enumerate(msg.positions):
-            self.motors[i].setPosition(position)
+        for index, position in zip(msg.indexes, msg.positions):
+            self.motors[index].setPosition(position)
 
     def joint_stiffnesses_callback(self, msg):
-        for i, stiffness in enumerate(msg.stiffnesses):
-            self.joint_stiffnesses[i] = stiffness
+        for index, stiffness in zip(msg.indexes, msg.stiffnesses):
+            self.joint_stiffnesses[index] = stiffness
 
     def chest_led_callback(self, msg):
         r = int(max(0.0, min(1.0, msg.r)) * 255)
