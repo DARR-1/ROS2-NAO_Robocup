@@ -22,25 +22,9 @@ def launch_setup(context, *args, **kwargs):
             FindPackageShare('nao_lola'), 'launch', 'start.launch.py'
         ])
 
-    walk_config = os.path.join(
-        get_package_share_directory('nao_walk'), 'config', 'walk.yaml'
-    )
-
-    walk_node = Node(
-        package='nao_walk',
-        executable='walk_node',
-        name='walk_node',
-        output='screen',
-        parameters=[
-            walk_config,
-            {'control_period': 0.02 if sim else 0.012},
-        ],
-    )
 
     return [
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(launch_file)),
-        walk_node,
-    ]
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(launch_file))]
 
 def generate_launch_description():
     sim = LaunchConfiguration('sim')
@@ -54,6 +38,14 @@ def generate_launch_description():
         launch_arguments={
                 'sim': sim,
             }.items(),
+    )
+
+    localization = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            PathJoinSubstitution([
+                FindPackageShare('nao_localization'), 'launch', 'odometry.launch.py'
+            ])
+        )
     )
 
     return LaunchDescription([
@@ -75,5 +67,6 @@ def generate_launch_description():
                 'publish_rate': 50.0,
             }],
         ),
-        vision
+        vision,
+        localization
     ])

@@ -19,7 +19,6 @@
 #include "nao_actions/skills/unstiff.hpp"
 #include "nao_actions/skills/look_to.hpp"
 #include "nao_actions/skills/stand.hpp"
-#include "nao_actions/skills/walk.hpp"
 
 #include "nao_actions/behaviors/keys.hpp"
 
@@ -45,9 +44,6 @@ public:
             }},
             {"stand", [](rclcpp::Node *node, const std::string &parameters) {
                 return std::make_unique<Stand>(node, parameters);
-            }},
-            {"walk", [](rclcpp::Node *node, const std::string &parameters) {
-                return std::make_unique<Walk>(node, parameters);
             }},
             {"keys", [](rclcpp::Node *node, const std::string &parameters) {
                 return std::make_unique<Keys>(node, parameters);

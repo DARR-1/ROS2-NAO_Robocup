@@ -19,7 +19,7 @@ public:
 
         this->declare_parameter<std::string>("ground_frame", "ground");
         this->declare_parameter<double>("max_distance", 10.8);
-        this->declare_parameter<bool>("show_ui", true);
+        this->declare_parameter<bool>("show_ui", false);
         ground_frame_ = this->get_parameter("ground_frame").as_string();
         max_distance_ = this->get_parameter("max_distance").as_double();
         show_ui_ = this->get_parameter("show_ui").as_bool();

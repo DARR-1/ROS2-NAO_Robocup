@@ -10,6 +10,7 @@ Panels:
         - /Odometry1/Covariance1/Position1
         - /Odometry1/Covariance1/Orientation1
         - /Field1/Topic1
+        - /PointCloud21
       Splitter Ratio: 0.5
     Tree Height: 1545
   - Class: rviz_common/Selection
@@ -772,129 +773,130 @@ Visualization Manager:
       Show Axes: true
       Show Names: false
       Tree:
-        odom:
-          base_link:
-            ground:
+        base_link:
+          ground:
+            {}
+          torso:
+            ChestButton_frame:
               {}
-            torso:
-              ChestButton_frame:
-                {}
-              ImuTorsoAccelerometer_frame:
-                {}
-              ImuTorsoGyrometer_frame:
-                {}
-              LPelvis:
-                LHip:
-                  LThigh:
-                    LTibia:
-                      LAnklePitch:
-                        l_ankle:
-                          LFootBumperLeft_frame:
-                            {}
-                          LFootBumperRight_frame:
-                            {}
-                          LFsrFL_frame:
-                            {}
-                          LFsrFR_frame:
-                            {}
-                          LFsrRL_frame:
-                            {}
-                          LFsrRR_frame:
-                            {}
-                          l_sole:
-                            {}
-              LShoulder:
-                LBicep:
-                  LElbow:
-                    LForeArm:
-                      l_wrist:
-                        LFinger11_link:
-                          LFinger12_link:
-                            LFinger13_link:
-                              {}
-                        LFinger21_link:
-                          LFinger22_link:
-                            LFinger23_link:
-                              {}
-                        LHandTouchBack_frame:
+            ImuTorsoAccelerometer_frame:
+              {}
+            ImuTorsoGyrometer_frame:
+              {}
+            LPelvis:
+              LHip:
+                LThigh:
+                  LTibia:
+                    LAnklePitch:
+                      l_ankle:
+                        LFootBumperLeft_frame:
                           {}
-                        LHandTouchLeft_frame:
+                        LFootBumperRight_frame:
                           {}
-                        LHandTouchRight_frame:
+                        LFsrFL_frame:
                           {}
-                        LThumb1_link:
-                          LThumb2_link:
+                        LFsrFR_frame:
+                          {}
+                        LFsrRL_frame:
+                          {}
+                        LFsrRR_frame:
+                          {}
+                        l_sole:
+                          {}
+            LShoulder:
+              LBicep:
+                LElbow:
+                  LForeArm:
+                    l_wrist:
+                      LFinger11_link:
+                        LFinger12_link:
+                          LFinger13_link:
                             {}
-                        l_gripper:
+                      LFinger21_link:
+                        LFinger22_link:
+                          LFinger23_link:
+                            {}
+                      LHandTouchBack_frame:
+                        {}
+                      LHandTouchLeft_frame:
+                        {}
+                      LHandTouchRight_frame:
+                        {}
+                      LThumb1_link:
+                        LThumb2_link:
                           {}
-              LSonar_frame:
-                {}
-              Neck:
-                Head:
-                  CameraBottom_frame:
-                    CameraBottom_optical_frame:
-                      {}
-                  CameraTop_frame:
-                    CameraTop_optical_frame:
-                      {}
-                  HeadTouchFront_frame:
+                      l_gripper:
+                        {}
+            LSonar_frame:
+              {}
+            Neck:
+              Head:
+                CameraBottom_frame:
+                  CameraBottom_optical_frame:
                     {}
-                  HeadTouchMiddle_frame:
+                CameraTop_frame:
+                  CameraTop_optical_frame:
                     {}
-                  HeadTouchRear_frame:
-                    {}
-                  LInfraRed_frame:
-                    {}
-                  RInfraRed_frame:
-                    {}
-                  gaze:
-                    {}
-              RPelvis:
-                RHip:
-                  RThigh:
-                    RTibia:
-                      RAnklePitch:
-                        r_ankle:
-                          RFootBumperLeft_frame:
-                            {}
-                          RFootBumperRight_frame:
-                            {}
-                          RFsrFL_frame:
-                            {}
-                          RFsrFR_frame:
-                            {}
-                          RFsrRL_frame:
-                            {}
-                          RFsrRR_frame:
-                            {}
-                          r_sole:
-                            {}
-              RShoulder:
-                RBicep:
-                  RElbow:
-                    RForeArm:
-                      r_wrist:
-                        RFinger11_link:
-                          RFinger12_link:
-                            RFinger13_link:
-                              {}
-                        RFinger21_link:
-                          RFinger22_link:
-                            RFinger23_link:
-                              {}
-                        RHandTouchBack_frame:
+                HeadTouchFront_frame:
+                  {}
+                HeadTouchMiddle_frame:
+                  {}
+                HeadTouchRear_frame:
+                  {}
+                LInfraRed_frame:
+                  {}
+                RInfraRed_frame:
+                  {}
+                gaze:
+                  {}
+            RPelvis:
+              RHip:
+                RThigh:
+                  RTibia:
+                    RAnklePitch:
+                      r_ankle:
+                        RFootBumperLeft_frame:
                           {}
-                        RHandTouchLeft_frame:
+                        RFootBumperRight_frame:
                           {}
-                        RHandTouchRight_frame:
+                        RFsrFL_frame:
                           {}
-                        RThumb1_link:
-                          RThumb2_link:
+                        RFsrFR_frame:
+                          {}
+                        RFsrRL_frame:
+                          {}
+                        RFsrRR_frame:
+                          {}
+                        r_sole:
+                          {}
+            RShoulder:
+              RBicep:
+                RElbow:
+                  RForeArm:
+                    r_wrist:
+                      RFinger11_link:
+                        RFinger12_link:
+                          RFinger13_link:
                             {}
-                        r_gripper:
+                      RFinger21_link:
+                        RFinger22_link:
+                          RFinger23_link:
+                            {}
+                      RHandTouchBack_frame:
+                        {}
+                      RHandTouchLeft_frame:
+                        {}
+                      RHandTouchRight_frame:
+                        {}
+                      RThumb1_link:
+                        RThumb2_link:
                           {}
-              RSonar_frame:
-                {}
+                      r_gripper:
+                        {}
+            RSonar_frame:
+              {}
+        odom:
+          {}
       Update Interval: 0
       Value: true
     - Angle Tolerance: 0.10000000149011612
@@ -1103,25 +1105,25 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 2.57332181930542
+      Distance: 1.4421316385269165
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: 0.0435943603515625
-        Y: -0.134415864944458
-        Z: 0.46849068999290466
+        X: 0.059023261070251465
+        Y: -0.0037130117416381836
+        Z: 0.3889491558074951
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.3352039158344269
+      Pitch: 0.39979633688926697
       Target Frame: <Fixed Frame>
       Value: Orbit (rviz)
-      Yaw: 3.5186612606048584
+      Yaw: 4.42013692855835
     Saved: ~
 Window Geometry:
   CameraBottom:
