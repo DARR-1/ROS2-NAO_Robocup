@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>nao_bhuman_motion</name>
+  <version>0.0.1</version>
+  <description>B-Human's NAO Motion thread (walking engine, odometry, fall detection, fall protection and get-up) running inside ROS 2.</description>
+  <maintainer email="maintainer@example.com">NAO ROS 2 Project</maintainer>
+  <!-- Package code: BSD-3-Clause. Vendored B-Human code (third_party/bhuman):
+       B-Human license, see third_party/bhuman/License.md. -->
+  <license>BSD-3-Clause</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>eigen</depend>
+  <depend>rclcpp</depend>
+  <depend>ament_index_cpp</depend>
+  <depend>nao_lola_sensor_msgs</depend>
+  <depend>nao_lola_command_msgs</depend>
+  <depend>nao_interfaces</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>tf2_ros</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

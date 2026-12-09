@@ -1,0 +1,3 @@
+B-Human code release: coderelease2025
+Vendored by tools/vendor_bhuman.py -- do not edit these files by hand.
+Patched for g++ 11: Libs/Math/Range.h, Representations/Configuration/FieldDimensions.cpp
