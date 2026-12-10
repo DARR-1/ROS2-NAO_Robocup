@@ -10,6 +10,7 @@ from controller import Robot
 import nao_lola_sensor_msgs.msg as lola_sensor_msgs
 import nao_lola_command_msgs.msg as lola_command_msgs
 import sensor_msgs.msg as sensor_msgs
+import geometry_msgs.msg as geometry_msgs
 
 
 class NaoDriver(Node):
@@ -22,6 +23,9 @@ class NaoDriver(Node):
 
         self.declare_parameter('publish_imu', False)
         self.declare_parameter('publish_joint_states', False)
+        # Where the torso really is in the simulated world (GPS + torso
+        # inertial unit), to check odometry against.
+        self.declare_parameter('publish_ground_truth', True)
 
         # Parametros de camara (mismos nombres que los nodos de las camaras reales)
         self.declare_parameter('publish_raw', False)
@@ -36,6 +40,12 @@ class NaoDriver(Node):
         self.create_actuators()
 
         self.create_publishers()
+        self.ground_truth_publisher = None
+        self.gps = self.robot.getDevice("gps")
+        if self.get_parameter('publish_ground_truth').value and self.gps is not None:
+            self.gps.enable(self.dt)
+            self.ground_truth_publisher = self.create_publisher(
+                geometry_msgs.PoseStamped, 'sim/ground_truth_pose', 10)
         self.create_subscribers()
         self.create_camera_publishers()
 
@@ -297,7 +307,18 @@ class NaoDriver(Node):
         self.accelerometer.enable(self.dt)
 
         # Inertial Unit
-        self.inertial_unit = self.robot.getDevice("inertial unit")
+        # The Nao proto's own "inertial unit" and "gyro" do not give what LoLA
+        # gives: the inertial unit is mounted rotated (roll is -pi when
+        # upright) and the gyro has no z axis (NaN). The worlds of this package
+        # therefore add a "torso inertial unit" and a 3-axis "torso gyro",
+        # aligned with the torso, in the robot's bodySlot. The proto's devices
+        # are only a fallback for worlds without them.
+        self.inertial_unit = self.robot.getDevice("torso inertial unit")
+        if self.inertial_unit is None:
+            self.get_logger().warn(
+                'No "torso inertial unit" in the bodySlot of the NAO: '
+                '/sensors/angle will not be the torso roll/pitch.')
+            self.inertial_unit = self.robot.getDevice("inertial unit")
         self.inertial_unit.enable(self.dt)
 
         # Buttons
@@ -321,7 +342,11 @@ class NaoDriver(Node):
         self.right_foot_fsr.enable(self.dt)
 
         # Gyroscope
-        self.gyroscope = self.robot.getDevice("gyro")
+        self.gyroscope = self.robot.getDevice("torso gyro")
+        if self.gyroscope is None:
+            self.get_logger().warn(
+                'No "torso gyro" in the bodySlot of the NAO: /sensors/gyroscope z will be 0.')
+            self.gyroscope = self.robot.getDevice("gyro")
         self.gyroscope.enable(self.dt)
 
         # Joint Positions
@@ -429,6 +454,14 @@ class NaoDriver(Node):
         for motor in self.motors:
             motor.enableTorqueFeedback(self.dt)
 
+        # The real NAO has one HipYawPitch motor for both legs (LoLA only
+        # knows LHipYawPitch); Webots' NAO has two. RHipYawPitch follows
+        # LHipYawPitch.
+        self.r_hip_yaw_pitch = self.robot.getDevice("RHipYawPitch")
+
+        # Stiffness (0..1) as on LoLA: it limits the motor's torque, 0 is limp.
+        # The motors keep full torque until the first stiffness command.
+        self.max_torques = [motor.getMaxTorque() for motor in self.motors]
         self.joint_stiffnesses = [0.0] * len(self.motors)
 
         self.chest_led = self.robot.getDevice("ChestBoard/Led")
@@ -447,17 +480,66 @@ class NaoDriver(Node):
     def run(self):
         while self.robot.step(self.dt) != -1:
             self.step_count += 1
-            rclpy.spin_once(self, timeout_sec=0)
+            # Handle every message that arrived during the step (e.g. joint
+            # positions and stiffnesses of a frame), not just one: spin_once
+            # runs a single callback and returns at once when there is none.
+            for _ in range(20):
+                rclpy.spin_once(self, timeout_sec=0)
             self.publish_sensors()
+            self.publish_ground_truth()
             self.publish_cameras()
+
+    def torso_tilt(self):
+        """Torso tilt (rad) about x (roll) and y (pitch, positive leaning forward).
+
+        Equal to roll and pitch for small tilts, but taken from the rotation
+        vector of the tilt instead of Euler angles: Euler roll jumps by pi
+        when the pitch passes 90 deg (falling on the back or front), and
+        B-Human, in simulation, takes such a jump for the robot being moved
+        and resets its orientation estimate to upright.
+        """
+        qx, qy, qz, qw = self.inertial_unit.getQuaternion()[:4]
+        # World up in the torso frame: last row of the rotation matrix.
+        ux = 2.0 * (qx * qz - qw * qy)
+        uy = 2.0 * (qy * qz + qw * qx)
+        uz = 1.0 - 2.0 * (qx * qx + qy * qy)
+        # Rotation from that vector to the torso's z axis: axis up x z = (uy, -ux, 0).
+        sin_angle = math.hypot(ux, uy)
+        if sin_angle < 1e-9:
+            return 0.0, 0.0
+        angle = math.atan2(sin_angle, uz)
+        return uy / sin_angle * angle, -ux / sin_angle * angle
+
+    @staticmethod
+    def foot_fsr_kg(sensor):
+        """The 4 FSRs of a foot in kg (like LoLA): front left, front right, back left, back right.
+
+        Webots' NAO has one 3D force sensor per foot (N). The split into the
+        four FSRs uses the coefficients of Webots' nao_demo controller, which
+        Cyberbotics calibrated against the real robot.
+        """
+        fx, fy, fz = sensor.getValues()[:3]  # force-3d sensor: x, y, z
+        front_left = fz / 3.4 + 1.5 * fx + 1.15 * fy
+        front_right = fz / 3.4 + 1.5 * fx - 1.15 * fy
+        back_right = fz / 3.4 - 1.5 * fx - 1.15 * fy
+        back_left = fz / 3.4 - 1.5 * fx + 1.15 * fy
+        return tuple(min(max(v, 0.0), 25.0) / 9.81
+                     for v in (front_left, front_right, back_left, back_right))
 
     def joint_positions_callback(self, msg):
         for index, position in zip(msg.indexes, msg.positions):
             self.motors[index].setPosition(position)
+            if index == 7 and self.r_hip_yaw_pitch is not None:
+                self.r_hip_yaw_pitch.setPosition(position)
 
     def joint_stiffnesses_callback(self, msg):
         for index, stiffness in zip(msg.indexes, msg.stiffnesses):
+            stiffness = min(max(stiffness, 0.0), 1.0)
             self.joint_stiffnesses[index] = stiffness
+            self.motors[index].setAvailableTorque(stiffness * self.max_torques[index])
+            if index == 7 and self.r_hip_yaw_pitch is not None:
+                self.r_hip_yaw_pitch.setAvailableTorque(
+                    stiffness * self.r_hip_yaw_pitch.getMaxTorque())
 
     def chest_led_callback(self, msg):
         r = int(max(0.0, min(1.0, msg.r)) * 255)
@@ -489,18 +571,32 @@ class NaoDriver(Node):
     def sonar_usage_callback(self, msg):
         print(f"Sonar usage: {msg}")
 
+    def publish_ground_truth(self):
+        if self.ground_truth_publisher is None:
+            return
+        msg = geometry_msgs.PoseStamped()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = 'world'
+        msg.pose.position.x, msg.pose.position.y, msg.pose.position.z = self.gps.getValues()[:3]
+        (msg.pose.orientation.x, msg.pose.orientation.y,
+         msg.pose.orientation.z, msg.pose.orientation.w) = self.inertial_unit.getQuaternion()[:4]
+        self.ground_truth_publisher.publish(msg)
+
     def publish_sensors(self):
         for name, nao_publisher in self.nao_publishers.items():
             match name:
                 case 'accelerometer':
                     msg = lola_sensor_msgs.Accelerometer()
-                    msg.x = self.accelerometer.getValues()[0]
-                    msg.y = self.accelerometer.getValues()[1]
-                    msg.z = self.accelerometer.getValues()[2]
+                    # LoLA's accelerometer reads the negated acceleration of the
+                    # torso (z about -9.8 upright). The Nao proto's accelerometer
+                    # is mounted rotated 180 deg about x, so only x must be negated.
+                    x, y, z = self.accelerometer.getValues()[:3]
+                    msg.x = -x
+                    msg.y = y
+                    msg.z = z
                 case 'angle':
                     msg = lola_sensor_msgs.Angle()
-                    msg.x = self.inertial_unit.getRollPitchYaw()[0]
-                    msg.y = self.inertial_unit.getRollPitchYaw()[1]
+                    msg.x, msg.y = self.torso_tilt()
                 case 'buttons':
                     msg = lola_sensor_msgs.Buttons()
                     msg.chest = False
@@ -510,20 +606,16 @@ class NaoDriver(Node):
                     msg.r_foot_bumper_right = self.right_foot_bumper_right.getValue() == 1.0
                 case 'fsr':
                     msg = lola_sensor_msgs.FSR()
-                    msg.l_foot_front_left = self.left_foot_fsr.getValues()[0]
-                    msg.l_foot_front_right = self.left_foot_fsr.getValues()[1]
-                    msg.l_foot_back_left = self.left_foot_fsr.getValues()[2]
-                    msg.l_foot_back_right = self.left_foot_fsr.getValues()[3]
-
-                    msg.r_foot_front_left = self.right_foot_fsr.getValues()[0]
-                    msg.r_foot_front_right = self.right_foot_fsr.getValues()[1]
-                    msg.r_foot_back_left = self.right_foot_fsr.getValues()[2]
-                    msg.r_foot_back_right = self.right_foot_fsr.getValues()[3]
+                    (msg.l_foot_front_left, msg.l_foot_front_right,
+                     msg.l_foot_back_left, msg.l_foot_back_right) = self.foot_fsr_kg(self.left_foot_fsr)
+                    (msg.r_foot_front_left, msg.r_foot_front_right,
+                     msg.r_foot_back_left, msg.r_foot_back_right) = self.foot_fsr_kg(self.right_foot_fsr)
                 case 'gyroscope':
                     msg = lola_sensor_msgs.Gyroscope()
-                    msg.x = self.gyroscope.getValues()[0]
-                    msg.y = self.gyroscope.getValues()[1]
-                    msg.z = self.gyroscope.getValues()[2]
+                    x, y, z = self.gyroscope.getValues()[:3]
+                    msg.x = x
+                    msg.y = y
+                    msg.z = 0.0 if math.isnan(z) else z
                 case 'joint_positions':
                     msg = lola_sensor_msgs.JointPositions()
 
