@@ -50,7 +50,8 @@ def generate_launch_description():
                               description="Publish odom -> base_link (turn off nao_odometry's TF then)"),
         DeclareLaunchArgument("cmd_vel_timeout", default_value="0.5",
                               description="Stand when /motion/cmd_vel stops for this long (s)"),
-        # LoLA reports gravity as -9.8 on z, Webots as +9.8; B-Human wants +9.8.
+        # LoLA reports gravity as -9.8 on z; B-Human wants +9.8.
         node(UnlessCondition(sim), False, [-1.0, -1.0, -1.0]),
-        node(IfCondition(sim), True, [1.0, 1.0, 1.0]),
+        # nao_webots publishes the IMU like LoLA, so the signs are the same as on the real NAO.
+        node(IfCondition(sim), True, [-1.0, -1.0, -1.0]),
     ])

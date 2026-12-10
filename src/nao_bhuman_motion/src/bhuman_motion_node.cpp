@@ -66,8 +66,8 @@ public:
     options.bodyName = declare_parameter("body_name", std::string("Default"));
     options.simulated = declare_parameter("simulated", false);
     // LoLA on the real NAO reports gravity as -9.8 on z when upright, B-Human
-    // expects +9.8 (its NaoProvider negates the accelerometer). Webots already
-    // reports +9.8, so the simulation needs [1, 1, 1].
+    // expects +9.8 (its NaoProvider negates the accelerometer). nao_webots
+    // publishes the IMU like LoLA, so Webots needs the same signs.
     copySigns(declare_parameter("accelerometer_sign", std::vector<double>{-1.0, -1.0, -1.0}), options.accSign);
     copySigns(declare_parameter("gyroscope_sign", std::vector<double>{1.0, 1.0, 1.0}), options.gyroSign);
     copySigns(declare_parameter("angle_sign", std::vector<double>{1.0, 1.0}), options.angleSign);
@@ -320,13 +320,17 @@ private:
   /** A wrong accelerometer sign makes a standing robot look upside down to B-Human. */
   void checkAccelerometerSign(const FallState& f)
   {
-    if(f.groundContact && f.accZ < -7.f)
+    // Only if it lasts: impacts and getting up give short readings like this too.
+    if(!(f.groundContact && f.accZ < -7.f))
+      upsideDownFrames = 0;
+    else if(++upsideDownFrames > 83) // 1 s
       RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000,
                            "Feet on the ground but acceleration z is %.1f m/s² after correction (expected about "
-                           "+9.8). Flip the parameter accelerometer_sign (real NAO: [-1,-1,-1], Webots: [1,1,1]).",
+                           "+9.8). Flip the parameter accelerometer_sign (LoLA and nao_webots: [-1,-1,-1]).",
                            f.accZ);
   }
 
+  unsigned upsideDownFrames = 0;
   std::unique_ptr<Runtime> runtime;
   LolaSensors sensors;
   float fsrScale = 1.f;

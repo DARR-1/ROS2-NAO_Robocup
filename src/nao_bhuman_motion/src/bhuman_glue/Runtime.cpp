@@ -219,7 +219,10 @@ namespace nao_bhuman_motion
     d.install();
 
     const Options& o = d.options;
-    const unsigned now = std::max(Time::getCurrentSystemTime(), d.lastTime + 1);
+    // Simulation: one frame is 12 ms of simulated time. Starts at 100 s like
+    // B-Human's clock (0 marks "never" in many modules).
+    const unsigned now = o.simulated ? (d.lastTime ? d.lastTime + 12 : 100000)
+                                     : std::max(Time::getCurrentSystemTime(), d.lastTime + 1);
     d.lastTime = now;
 
     d.frameInfo->time = now;
@@ -245,6 +248,12 @@ namespace nao_bhuman_motion
     joints.currents[Joints::rHipYawPitch] = joints.currents[Joints::lHipYawPitch];
     joints.temperatures[Joints::rHipYawPitch] = joints.temperatures[Joints::lHipYawPitch];
     joints.status[Joints::rHipYawPitch] = joints.status[Joints::lHipYawPitch];
+    // A simulator has no motor currents. Like B-Human's own simulator, mark
+    // them as not measured: with 0 instead, FilteredCurrentProvider reports a
+    // motor malfunction whenever a joint lags behind (e.g. while getting up),
+    // and the get-up gives up.
+    if(o.simulated)
+      joints.currents.fill(static_cast<short>(SensorData::off));
     joints.timestamp = now;
 
     RawInertialSensorData& imu = *d.rawInertialSensorData;
@@ -307,7 +316,7 @@ namespace nao_bhuman_motion
     // B-Human: mm/s and rad/s.
     request.walkSpeed = Pose2f(command.speedRotation, 1000.f * command.speedX, 1000.f * command.speedY);
     if(heartbeat)
-      d.lastCommandTime = std::max(Time::getCurrentSystemTime(), 1u);
+      d.lastCommandTime = d.options.simulated ? std::max(d.lastTime, 1u) : std::max(Time::getCurrentSystemTime(), 1u);
   }
 
   JointCommand Runtime::jointCommand() const

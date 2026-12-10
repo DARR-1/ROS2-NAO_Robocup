@@ -142,7 +142,13 @@ namespace nao_bhuman_motion
       /** Robot names for per-robot calibration in Config/Robots/<name>/. */
       std::string headName = "Default";
       std::string bodyName = "Default";
-      /** True in Webots: B-Human then treats the robot as simulated. */
+      /**
+       * True in Webots: B-Human then treats the robot as simulated, and its
+       * clock advances exactly 12 ms per step() instead of following the wall
+       * clock, so a simulation running slower or faster than real time still
+       * looks like a NAO at 83 Hz to B-Human. The simulator must then step
+       * 12 ms per frame (basicTimeStep 12).
+       */
       bool simulated = false;
       /** Per-axis signs applied to LoLA's IMU values. LoLA on the real NAO needs acc = {-1,-1,-1}. */
       std::array<float, 3> accSign{{-1.f, -1.f, -1.f}};
